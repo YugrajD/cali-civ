@@ -1,0 +1,7 @@
+earth.webp and light.webp are cropped, recolored and textured derivatives
+of shadedrelief.jpg and etopo1.jpg distributed in basemap-data 2.0.0
+(Jeff Whitaker and the Matplotlib development team, LGPL-3.0-or-later).
+Source data: https://pypi.org/project/basemap-data/2.0.0/
+See basemap-COPYING and basemap-COPYING.LESSER. The transformations in
+tools/relief.py and the transformed relief assets are available under
+the same terms. These files are replaceable independently of the game.
