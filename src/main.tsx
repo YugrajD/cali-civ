@@ -1,3 +1,18 @@
+import { Display, Local, Feedback } from "./Local";
+import { eventArt } from "./fieldArt";
+import { byCounty } from "./world";
+import { visit } from "./store";
+import { Newspaper, Trophy } from "lucide-react";
+import {
+  Progress,
+  Resources,
+  Forces,
+  ForeignOffice,
+  Herald,
+  Spirits,
+} from "./Reports";
+import { goods, profiles, stationed, regionalName, phase } from "./west";
+import { protectedBorder, featuredUnit } from "./engine";
 import { useEffect, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -43,7 +58,6 @@ import {
   build,
   assign,
   held,
-  negotiate,
   respond,
   capital,
   defense,
@@ -51,7 +65,6 @@ import {
   contest,
   revenue,
   power,
-  willingness,
   type Game,
   type Province,
 } from "./engine";
@@ -82,6 +95,8 @@ const nav = [
   ["Personnel", Users],
   ["Diplomacy", Handshake],
   ["History", ScrollText],
+  ["Herald", Newspaper],
+  ["Campaign", Trophy],
 ] as const;
 const icons = {
   ...Object.fromEntries(nav),
@@ -177,33 +192,80 @@ function Actions({ p, g }: { p: Province; g: Game }) {
     s = g.states[i],
     r = regions[p.r],
     jobs = Array.from(new Set([...roles, ...r.slice(4)]));
+  const projects = s.projects.filter((q) => q.at === p.id),
+    construction = projects.find((q) => q.kind === "build"),
+    recruitment = projects.find((q) => q.kind === "recruit");
   const role = jobs.includes(job) ? job : jobs[0];
   return (
     <>
       <h3>Construction</h3>
-      {buildings.map((b, k) => (
-        <button
-          className="line"
-          key={b}
-          disabled={p.levels[k] >= 3 || s.cash < buildCost(g, p, k)}
-          onClick={() => change(() => build(g, i, p, k))}
-        >
-          <span>
-            {k ? b : r[2]} · Lv {p.levels[k]}
-            <small>
-              {["+9 base output", "+1 order / mo", "+2 defense"][k]}
-            </small>
-          </span>
-          <b>{p.levels[k] >= 3 ? "MAX" : "$" + buildCost(g, p, k)}</b>
-        </button>
-      ))}
+      {construction ? (
+        <div className="paper">
+          <b>
+            {regionalName(p, construction.item)} → Lv{" "}
+            {p.levels[construction.item] + 1}
+          </b>
+          <p>
+            Ready {date(construction.ends)} · {construction.ends - g.turn} mo
+            remaining
+          </p>
+        </div>
+      ) : (
+        <>
+          <small>
+            {s.stock[3] >= 4
+              ? "2 months · uses 4 industrial goods"
+              : "4 months · fewer than 4 industrial goods"}{" "}
+            · $3 upkeep per level
+          </small>
+          {buildings.map((b, k) => (
+            <button
+              className="line"
+              key={b}
+              disabled={p.levels[k] >= 3 || s.cash < buildCost(g, p, k)}
+              onClick={() => change(() => build(g, i, p, k))}
+            >
+              <span>
+                {regionalName(p, k)} · Lv {p.levels[k]}
+                <small>
+                  {
+                    [
+                      "+6 output and +1 " + goods[profiles[p.r].export],
+                      "+1 order / mo",
+                      "+2 defense",
+                      ...goods.map((n) => "+2 " + n + " / mo"),
+                    ][k]
+                  }
+                </small>
+              </span>
+              <b>{p.levels[k] === 3 ? "MAX" : "$" + buildCost(g, p, k)}</b>
+            </button>
+          ))}
+        </>
+      )}
       <h3>Recruitment & relief</h3>
       <button
         className="line"
-        disabled={s.cash < 65 || p.units >= 6}
+        disabled={!!recruitment || s.cash < 65 || stationed(g, p).length >= 6}
         onClick={() => change(() => recruit(g, i, p))}
       >
-        Recruit {r[3]} ({p.units}/6)<b>$65</b>
+        <span>
+          {recruitment ? "Recruiting" : "Recruit"} {r[3]} (
+          {stationed(g, p).length}/6)
+          <small>
+            {recruitment
+              ? "Ready " + date(recruitment.ends)
+              : "2 months in " +
+                p.name +
+                " · $" +
+                profiles[p.r].maintenance +
+                "/mo"}
+          </small>
+        </span>
+        {!recruitment && <b>$65</b>}
+      </button>
+      <button className="line" onClick={() => open("Military", i)}>
+        Inspect formations <ChevronRight />
       </button>
       <div className="below">
         <select
@@ -263,6 +325,15 @@ function County() {
           Defense {defense(g, p)}
         </Row>
       </div>
+      <details className="localList">
+        <summary>Settlements · {byCounty[id].length}</summary>
+        {byCounty[id].map((p) => (
+          <button key={p.id} className="line" onClick={() => visit(p)}>
+            {p.name}
+            <ChevronRight />
+          </button>
+        ))}
+      </details>
       {own ? (
         <Actions p={p} g={g} />
       ) : (
@@ -271,7 +342,7 @@ function County() {
           <p>
             {r[2]} · Lv {p.levels[0]}
             <br />
-            {r[3]} × {p.units}
+            {r[3]} × {stationed(g, p).length}
             <br />
             {r.slice(4).join(" / ")}
           </p>
@@ -282,13 +353,14 @@ function County() {
               </button>
               {capital(p) ? (
                 <p>Capital protected by charter.</p>
-              ) : g.states[i].trade.includes(p.owner) ? (
-                <p>Trade pact protects this territory.</p>
+              ) : protectedBorder(g, i, p.owner) ? (
+                <p>An agreement protects this territory.</p>
               ) : (
                 <>
                   <p>
                     Border strength {force}. Requires adjacent units or a
-                    commander. Contests risk failure and damage relations.
+                    commander. Attack plus 0–6 must beat defense plus 0–4. Lose
+                    up to 25 strength and 35 trust.
                   </p>
                   <button
                     className="wide"
@@ -363,6 +435,10 @@ function Dossiers({ g, i }: { g: Game; i: number }) {
               </div>
             </div>
             <p>{c.bio}</p>
+            <small>Ambition • {c.ambition}</small>
+            <small>
+              Colleague • {c.friend} · {regions[c.region][0]}
+            </small>
             <Row label="Birthplace">{c.home}</Row>
             <Row label="Experience">{c.xp} XP</Row>
             <p>{c.traits.join(" • ")}</p>
@@ -466,6 +542,7 @@ function Reports() {
               Focus tree
             </button>
           </div>
+          <Spirits g={g} i={i} />
           <PoliticsReport g={g} i={i} />
           <h3>AI policy profile · fictional</h3>
           {Object.entries({
@@ -495,6 +572,7 @@ function Reports() {
           )}
         </>
       )}
+      {panel === "Campaign" && <Progress g={g} i={i} />}
       {panel === "Economy" && (
         <>
           <div className="paper">
@@ -503,6 +581,10 @@ function Reports() {
             <Row label="Trade">{signed(account.trade)}</Row>
             <Row label="Permanent policy income">{signed(account.policy)}</Row>
             <Row label="Event effects">{signed(account.extra)}</Row>
+            <Row label="Spirits & business cycle">
+              {signed(account.adjustment)}
+            </Row>
+            <Row label="Reserve costs (12% above $300)">−{account.reserve}</Row>
             <Row label="Upkeep">−{account.upkeep}</Row>
             <hr />
             <Row label="Monthly balance">{signed(account.net)}</Row>
@@ -512,6 +594,7 @@ function Reports() {
               {b.name} • {signed(b.income)} for {b.until - g.turn} mo
             </p>
           ))}
+          <Resources g={g} i={i} />
           <h3>Tax receipts</h3>
           {ps.map((p) => (
             <button key={p.id} className="line" onClick={() => inspect(p.id)}>
@@ -521,65 +604,10 @@ function Reports() {
           ))}
         </>
       )}
-      {panel === "Military" && (
-        <>
-          <p>
-            Regional units add 2 strength and support order. Contest adjacent
-            foreign provinces from the map. Upkeep $5 per unit.
-          </p>
-          {ps.map((p) => (
-            <button className="line" key={p.id} onClick={() => inspect(p.id)}>
-              <span>
-                {regions[p.r][3]}
-                <small>
-                  {p.name} · Defense {defense(g, p)}
-                </small>
-              </span>
-              × {p.units}
-            </button>
-          ))}
-        </>
-      )}
+      {panel === "Military" && <Forces g={g} i={i} />}
       {panel === "National Focus" && <FocusReport key={i} g={g} i={i} />}
       {panel === "Personnel" && <Dossiers key={i} g={g} i={i} />}
-      {panel === "Diplomacy" && (
-        <>
-          <p>
-            Trade adds $14/month to both treasuries and protects borders for 24
-            months. Send envoys to improve relations by 20.
-          </p>
-          {F.map((other, j) => {
-            const pact = s.trade.includes(j),
-              ok = willingness(g, i, j) >= 65;
-            return j === i ? null : (
-              <div className="partner" key={j}>
-                <button onClick={() => open("Government", j)}>
-                  <Portrait
-                    src={g.states[j].politics.leader.portrait}
-                    className="diplomaticPortrait"
-                  />
-                  <span>
-                    {other.name}
-                    <small>
-                      {g.states[j].politics.leader.name} · {s.relations[j]}/100
-                    </small>
-                  </span>
-                </button>
-                <button
-                  disabled={i !== g.player || pact || (!ok && s.cash < 30)}
-                  onClick={() => change(() => negotiate(g, i, j))}
-                >
-                  {pact
-                    ? s.expires[j] - g.turn + " mo"
-                    : ok
-                      ? "Trade"
-                      : "Envoy $30"}
-                </button>
-              </div>
-            );
-          })}
-        </>
-      )}
+      {panel === "Diplomacy" && <ForeignOffice g={g} i={i} />}
     </>
   );
 }
@@ -616,8 +644,14 @@ function Contents() {
   switch (panel) {
     case "Campaign Setup":
       return <Setup />;
+    case "Settlement":
+      return <Local />;
+    case "Display & sound":
+      return <Display />;
     case "Province":
       return <County />;
+    case "Herald":
+      return <Herald />;
     case "History":
       return <History />;
     case "Main Menu":
@@ -633,7 +667,13 @@ function Contents() {
       return (
         <>
           {(
-            ["Save Game", "Load Game", "Field Manual", "Main Menu"] as Panel[]
+            [
+              "Save Game",
+              "Load Game",
+              "Display & sound",
+              "Field Manual",
+              "Main Menu",
+            ] as Panel[]
           ).map((p) => (
             <button className="line" key={p} onClick={() => open(p)}>
               {p}
@@ -658,8 +698,8 @@ function Contents() {
           </div>
           {hasLegacySave() && (
             <p>
-              The v0.1 save is preserved in its original slot. The Fracture of
-              2026 requires a new campaign.
+              Legacy saves from v0.1 and v0.2 stay in their original slots. A
+              Living West requires a new campaign.
             </p>
           )}
           {panel === "Load Game" ? (
@@ -694,19 +734,33 @@ function Contents() {
           </p>
           <h3>Command</h3>
           <p>
-            Drag to pan, pinch or scroll to zoom. Gold stars mark capitals.
-            Choose a county or select it under Government. Minimize a window
-            with the minus button.
+            Select a city or use Find city to inspect local growth. Tap the moon
+            for night lighting. Display &amp; sound controls animation, graphics
+            and the audio mixer. Drag to pan, pinch or scroll to zoom. Gold
+            stars mark capitals. Choose a county or select it under Government.
+            Minimize a window with the minus button.
+          </p>
+          <h3>First priorities</h3>
+          <p>
+            Choose a National Focus and check the Economy for declining
+            reserves. Imports arrive each month through trade. Local production
+            takes two months with industrial goods, four without. The spot
+            market buys time.
+          </p>
+          <p>
+            Open the Herald to revisit events. Campaign tracks milestones and
+            victory paths. Set a goal from month 24 and sustain its requirements
+            after month 48.
           </p>
           <h3>The monthly cycle</h3>
           <p>
             Invest treasury funds in industry for revenue, civic halls for
             order, or garrisons for defense. Each level adds development and
-            costs $1/month. Low order reduces taxes. Debt causes unrest and unit
-            losses.
+            costs $3/month. Low order reduces taxes. Debt causes unrest and
+            lowers formation morale.
           </p>
           <p>
-            Hire specialists ($4/month) to boost production. Assign them in
+            Hire specialists ($5/month) to boost production. Assign them in
             Personnel. Experience and new traits strengthen their effects.
           </p>
           <p>
@@ -725,11 +779,22 @@ function Contents() {
   }
 }
 function Window() {
-  const { panel, mini, g } = useGame();
+  const { panel, mini, g, town } = useGame();
   const Icon = icons[panel as keyof typeof icons] ?? Globe2;
   const back = g.player === -2 && panel !== "Campaign Setup";
   return (
-    <aside className={"window metal " + (mini ? "mini" : "")}>
+    <aside
+      className={
+        "window metal " +
+        (mini
+          ? "mini"
+          : panel === "National Focus"
+            ? "expanded"
+            : panel === "Herald"
+              ? "expanded newsWindow"
+              : "")
+      }
+    >
       <div className="title">
         <Icon />
         {panel}
@@ -743,7 +808,7 @@ function Window() {
       {!mini && (
         <div
           className={panel === "Campaign Setup" ? "scroll" : "scroll content"}
-          key={panel}
+          key={panel + (panel === "Settlement" ? town : "")}
         >
           {back && panel !== "Government" && (
             <button className="line" onClick={() => open("Campaign Setup")}>
@@ -761,6 +826,17 @@ function Bulletin() {
   const { g } = useGame(),
     e = events[g.pending!],
     political = g.states[g.player].politics;
+  const location =
+    e.title === "The Sacramento Congress"
+      ? "Sacramento"
+      : e.regions.length
+        ? held(g, g.player).find((p) => e.regions.includes(p.r))?.name
+        : undefined;
+  const lead = e.commander
+    ? featuredUnit(g, g.player).officer
+    : e.personal
+      ? g.states[g.player].people[0]
+      : political.leader;
   return (
     <div className="shade">
       <section className="metal dialog" role="dialog" aria-modal="true">
@@ -768,19 +844,36 @@ function Bulletin() {
           <Radio /> WESTNET • Priority Bulletin
         </div>
         <div className="content">
-          <h3>{date(g.turn)} / Executive decision</h3>
+          <div className="eventImage">
+            <img src={eventArt(e)} alt={e.title + " illustration"} />
+            <div>
+              <Flag i={g.player} />
+              {date(g.turn)} · {location ?? F[g.player].city}
+            </div>
+          </div>
           <div className="paper">
             <div className="personHeader">
-              <Portrait
-                src={political.leader.portrait}
-                name={political.leader.name}
-              />
+              <Portrait src={lead.portrait} name={lead.name} />
               <div>
-                <small>ALTERNATE TIMELINE · {political.leader.name}</small>
+                <small>
+                  {F[g.player].name} · {lead.name}
+                </small>
                 <h2>{e.title}</h2>
               </div>
             </div>
             <p>{e.body}</p>
+            {e.personal && (
+              <small>
+                {lead.name} • {g.states[g.player].people[0].job} •{" "}
+                {g.states[g.player].people[0].ambition}
+              </small>
+            )}
+            {e.commander && (
+              <small>
+                Commander {lead.name} • +5 XP and improved formation morale
+              </small>
+            )}
+            {g.turn === 0 && <Spirits g={g} i={g.player} />}
             {e.title === "The First Mandate" && (
               <p>
                 <b>Election results</b>
@@ -803,11 +896,20 @@ function Bulletin() {
                   {signed(o.cash)} treasury · {signed(o.order)} order
                   {Boolean(o.income) &&
                     " · " + signed(o.income) + "/mo for 12 mo"}
-                  {o.next && " · Follow-up"}
-                  {o.policy && (
+                  {o.next && " · Follow-up in 3 months"}
+                  {e.commander && (
+                    <small>Formation morale +{k === 0 ? 12 : 4}</small>
+                  )}
+                  {o.supply !== undefined && (
+                    <small>+2 {goods[o.supply]} production / mo</small>
+                  )}
+                  {o.mentor && (
                     <small>
-                      Policy effects · {describeEffect(o.policy)}
+                      {lead.name} +{o.mentor} XP
                     </small>
+                  )}
+                  {o.policy && describeEffect(o.policy) && (
+                    <small>Policy effects · {describeEffect(o.policy)}</small>
                   )}
                   {o.newParty && <small>Forms the {o.newParty} caucus</small>}
                 </small>
@@ -830,7 +932,9 @@ function App() {
 
   useEffect(() => {
     if (observer && speed) {
-      const n = setInterval(next, 1800 / speed);
+      const n = setInterval(() => {
+        if (!document.hidden) next();
+      }, 1800 / speed);
       return () => clearInterval(n);
     }
   }, [observer, speed]);
@@ -871,6 +975,7 @@ function App() {
                 <button
                   key={p}
                   title={p}
+                  aria-label={p}
                   className={panel === p ? "current" : ""}
                   onClick={() => open(p, me)}
                 >
@@ -893,14 +998,14 @@ function App() {
           key={g.player}
           game={g}
           select={select}
-          id={panel === "Province" ? id : ""}
+          id={panel === "Province" || panel === "Settlement" ? id : ""}
           choice={choice}
           focus={focus}
         />
         <Window />
         {!setup && (
           <div className="turn metal">
-            <div className="turnInfo">
+            <div className="turnInfo" key={g.turn}>
               <b>
                 {observer ? <CalendarDays /> : <Flag i={me} />}
                 {date(g.turn)}
@@ -909,7 +1014,8 @@ function App() {
                 <small>Observer Mode</small>
               ) : (
                 <small>
-                  ${g.states[me].cash} ({signed(ledger(g, me).net)}/mo)
+                  ${g.states[me].cash} ({signed(ledger(g, me).net)}/mo){" "}
+                  {g.states[me].cycle === "Recession" ? "▼" : ""}
                 </small>
               )}
             </div>
@@ -943,11 +1049,17 @@ function App() {
           </div>
         )}
       </main>
+      <Feedback />
       <footer>
         <span>
           <Monitor />
-          WESTNET v0.2
+          WESTNET v0.4
         </span>
+        {!setup && (
+          <button className="phaseButton" onClick={() => open("Campaign", me)}>
+            {g.states[me].wins[0] ?? phase(g.turn)}
+          </button>
+        )}
         <span className="status">
           {setup ? (
             <>

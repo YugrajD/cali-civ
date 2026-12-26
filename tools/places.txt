@@ -1,0 +1,28 @@
+# State and settlement groups. The first word on each data line is the rendering archetype.
+CA
+metro|San Francisco|Los Angeles|San Diego|San Jose|Oakland|Sacramento|Santa Rosa|Stockton|Fresno|Bakersfield|Redding|Riverside|San Bernardino|Anaheim|Irvine|Santa Ana|Santa Clarita|Pasadena|Chula Vista|Escondido|Temecula|Redwood City|San Mateo|Fremont|San Rafael|Santa Monica|Rancho Cucamonga
+campus|Berkeley|Davis|Chico|Santa Cruz|San Luis Obispo|Claremont|Pomona|Redlands|La Jolla|Arcata
+port|Eureka|Monterey|Santa Barbara|Long Beach|Oceanside|Ventura|Morro Bay|Crescent City|Fort Bragg|Half Moon Bay|Vallejo|Richmond|Newport Beach
+farm|Modesto|Manteca|Merced|Visalia|Salinas|Turlock|Lodi|Woodland|Yuba City|Marysville|Los Banos|Gilroy|Hollister|Watsonville|King City|Paso Robles|Santa Maria|Lompoc|Hanford|Clovis|Dinuba|Tulare|Porterville|Delano|Wasco|Willows|Colusa|Corning|Red Bluff|Oroville|Napa|Sonoma|Saint Helena|Healdsburg|Petaluma|Sebastopol|Ukiah|Cloverdale
+rural|Markleeville|Jackson|San Andreas|Lakeport|Downieville
+mountain|Truckee|South Lake Tahoe|Placerville|Grass Valley|Nevada City|Auburn|Quincy|Susanville|Chester|Weaverville|Mount Shasta|Yreka|Sonora|Mariposa|Oakhurst|Mammoth Lakes|Bishop|Lone Pine|Alturas
+works|Pittsburg|Martinez|Benicia|Oxnard|El Segundo|Torrance|Barstow|Victorville|Palmdale|Lancaster|Mojave|Tehachapi|Ridgecrest|Needles
+desert|Palm Springs|Indio|Coachella|Yucca Valley|Joshua Tree|Twentynine Palms|Blythe|El Centro|Brawley|Calexico|Borrego Springs
+NV
+metro|Las Vegas|Henderson|North Las Vegas|Reno|Sparks|Carson City
+mountain|Incline Village|Stateline|Virginia City|Ely|Austin
+rural|Eureka|Hawthorne
+works|Elko|Winnemucca|Battle Mountain|West Wendover
+farm|Fallon|Fernley|Yerington|Lovelock
+desert|Mesquite|Pahrump|Beatty|Tonopah|Goldfield|Caliente|Pioche
+OR
+metro|Medford|Grants Pass|Klamath Falls
+campus|Ashland
+port|Brookings|Gold Beach|Port Orford
+farm|Central Point|Phoenix|Talent|Jacksonville|Cave Junction
+mountain|Lakeview|Chiloquin
+AZ
+metro|Phoenix|Scottsdale|Tempe|Mesa|Chandler|Gilbert|Goodyear|Prescott|Prescott Valley|Lake Havasu City
+desert|Kingman|Parker|Quartzsite|Wickenburg|Bullhead City|Yuma
+mountain|Jerome|Cottonwood|Camp Verde|Seligman
+works|Buckeye

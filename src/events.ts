@@ -1,3 +1,4 @@
+import { chronicles } from "./chronicles";
 import type { PolicyEffect } from "./focus";
 
 export interface Choice {
@@ -8,6 +9,8 @@ export interface Choice {
   next?: string;
   policy?: PolicyEffect;
   newParty?: string;
+  supply?: number;
+  mentor?: number;
 }
 export interface Story {
   title: string;
@@ -17,6 +20,10 @@ export interface Story {
   cooldown: number;
   options: Choice[];
   winter?: boolean;
+  faction?: number;
+  personal?: boolean;
+  commander?: boolean;
+  trigger?: string;
 }
 function option(
   label: string,
@@ -262,4 +269,5 @@ export const events: Story[] = [
     3,
     24,
   ),
+  ...chronicles,
 ];

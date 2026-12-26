@@ -826,7 +826,7 @@ h2 {
 .focusMap {
   position: relative;
   display: grid;
-  grid-template: repeat(5, 74px) / repeat(3, minmax(0, 1fr));
+  grid-template: repeat(6, 74px) / repeat(3, minmax(0, 1fr));
   padding: 0;
   background-color: #e5e9e8;
   background-image:
@@ -888,5 +888,488 @@ h2 {
   }
   nav button span {
     font-size: 11px;
+  }
+}
+.window.expanded {
+  width: min(850px, calc(100% - 2 * var(--gap)));
+}
+.expanded .identity {
+  max-width: 345px;
+}
+.treeLayout {
+  display: grid;
+  grid-template-columns: minmax(208px, 30%) 1fr;
+  gap: 10px;
+}
+.treeLayout .focusNode {
+  font-size: 13px;
+  margin-inline: 8px;
+}
+.treeLayout .focusNode small {
+  font-size: 10px;
+}
+.focusDetail progress {
+  width: 100%;
+}
+.herald .paper {
+  background: #f5eed9;
+  color: #252526;
+  padding: 15px;
+}
+.herald h1 {
+  font: bold clamp(25px, 4vw, 46px) Georgia;
+  text-align: center;
+  margin: 0;
+  letter-spacing: -1.6px;
+}
+.dateline {
+  text-align: center;
+  text-transform: uppercase;
+  font: 12px monospace;
+  letter-spacing: 1px;
+  padding: 6px;
+  border-block: 3px double;
+}
+.columns {
+  columns: 2;
+  column-rule: 1px solid #b1aa9b;
+  column-gap: 24px;
+}
+.columns article {
+  break-inside: avoid;
+  border-bottom: 1px solid #b1aa9b;
+  padding: 12px 0;
+  font: 15px/1.35 Georgia;
+}
+.columns article small {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  font: bold 11px Arial;
+  text-transform: uppercase;
+}
+.columns article h2 {
+  color: inherit;
+  margin: 6px 0;
+}
+.columns article button {
+  font: 12px Arial;
+}
+.market {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  margin: 4px 0;
+  font-size: 12px;
+}
+.market span {
+  flex: 1;
+}
+.market button {
+  padding: 4px 7px;
+}
+.balance {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 12px;
+  text-align: right;
+}
+.balance th,
+.balance td {
+  border-bottom: 1px solid #c3c5c1;
+  padding: 4px 1px;
+}
+.balance :first-child {
+  text-align: left;
+}
+.low {
+  color: #9e310d;
+}
+.unit,
+.embassy,
+.spirits {
+  margin-block: 7px;
+}
+summary {
+  cursor: pointer;
+  padding: 5px 0;
+  min-height: 34px;
+  font-weight: bold;
+}
+.badge {
+  color: #121e29;
+  float: right;
+  border: 2px outset #aaa;
+  width: 35px;
+  height: 35px;
+  text-align: center;
+  font-size: 20px;
+}
+.unit .row {
+  text-transform: capitalize;
+}
+.embassy .partner button {
+  height: auto;
+}
+.embassy .partner small {
+  font-size: 11px;
+}
+.phaseButton {
+  font-size: 11px;
+  min-height: 20px;
+  height: 100%;
+  padding: 1px 7px;
+}
+@media (max-width: 1380px) {
+  nav button {
+    padding-inline: 6px;
+    gap: 4px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 1200px) {
+  nav button {
+    flex-direction: column;
+    gap: 2px;
+    padding: 3px 6px;
+    font-size: 11px;
+  }
+  nav button span {
+    display: inline;
+    font-size: 10px;
+  }
+}
+@media (max-width: 980px) {
+  nav button span {
+    display: none;
+  }
+  nav button {
+    width: 36px;
+  }
+}
+@media (max-width: 720px) {
+  .treeLayout {
+    display: block;
+  }
+  .columns {
+    columns: 1;
+  }
+  .treeLayout .focusNode {
+    font-size: 11px;
+    margin-inline: 4px;
+  }
+  .brand {
+    display: none;
+  }
+}
+.motionMap {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+}
+.modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr 38px 38px;
+}
+.modes button.compact {
+  min-width: 0;
+  padding: 5px;
+}
+.locator {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  margin-top: 3px;
+  font:
+    bold 11px Tahoma,
+    Arial;
+  color: #193457;
+  padding-left: 5px;
+}
+.locator select {
+  width: 137px;
+  font-size: 12px;
+  min-height: 30px;
+}
+.localList {
+  margin: 8px 0;
+}
+.panorama {
+  display: block;
+  width: 100%;
+  border: 2px inset white;
+}
+.cityHead {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.cityHead h2 {
+  margin: 0;
+}
+.cityHead .flag {
+  width: 48px;
+}
+.cityCaption {
+  font:
+    12px Tahoma,
+    Arial;
+  background: #102e5a;
+  color: #fcf5db;
+  padding: 7px;
+}
+.cityStats {
+  margin-top: 9px;
+}
+.cityStats strong {
+  font-size: 18px;
+}
+.cityStats meter {
+  height: 16px;
+  width: 38%;
+  margin-left: auto;
+  margin-right: 10px;
+}
+.graph {
+  background:
+    repeating-linear-gradient(0deg, #203b4e 0 1px, transparent 1px 14px),
+    repeating-linear-gradient(90deg, #203b4e 0 1px, #0d263a 1px 20px);
+  border: 2px inset white;
+  color: #fff;
+  padding: 6px;
+}
+.graph small {
+  color: #ebf1de;
+}
+.channel {
+  text-transform: capitalize;
+  min-height: 44px;
+}
+input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+}
+.unitArt,
+.editionArt {
+  width: 100%;
+  display: block;
+  object-fit: cover;
+  border: 2px inset white;
+  margin: 9px 0;
+}
+.unitArt {
+  max-height: 150px;
+  object-position: 50% 35%;
+}
+.editionArt {
+  max-height: 135px;
+  filter: sepia(0.4) saturate(0.76);
+}
+.dialog {
+  width: min(795px, 95vw);
+  background: #c4c9cf;
+  max-height: 94dvh;
+}
+.dialog .content {
+  display: grid;
+  grid-template-columns: 38% 1fr;
+  gap: 10px 14px;
+  padding: 12px;
+}
+.dialog .content > * {
+  grid-column: 2;
+  margin: 0;
+}
+.dialog .content .eventImage {
+  grid-area: 1/1/6/2;
+  position: relative;
+  border: 2px inset white;
+  min-height: 285px;
+  background: #263853;
+  overflow: hidden;
+}
+.eventImage img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.eventImage div {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 50px 12px 12px;
+  background: linear-gradient(transparent, #061631eb);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: white;
+  font: bold 12px Arial;
+}
+.dialog .paper {
+  padding: 13px 15px;
+}
+.dialog .paper .paper {
+  padding: 0;
+  border: none;
+}
+.dialog .personHeader h2 {
+  font-size: 26px;
+  line-height: 1.05;
+}
+.dialog .personHeader .portrait {
+  width: 56px;
+  height: 68px;
+}
+.dialog .line {
+  padding: 10px 12px;
+}
+.dialog .line span {
+  text-align: left;
+}
+.dialog .line small {
+  margin-top: 4px;
+  font-size: 12px;
+}
+.dialog .line:hover {
+  background: #f8e9c2;
+}
+.notice {
+  position: fixed;
+  bottom: 58px;
+  right: 90px;
+  pointer-events: none;
+  background: #102855f2;
+  color: #ffe6a1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid #f6cd73;
+  box-shadow: 2px 4px 10px #0005;
+  font: bold 16px Georgia;
+  animation: notice 5s forwards;
+}
+.notice small {
+  display: block;
+  color: #e8edff;
+  font: 12px Arial;
+  margin-top: 4px;
+}
+.notice .lucide {
+  width: 26px;
+  height: 26px;
+}
+@keyframes notice {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  9%,
+  82% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes arrive {
+  from {
+    opacity: 0.45;
+    transform: translateY(6px);
+  }
+}
+@keyframes blink {
+  to {
+    stroke: #ffe588;
+    stroke-width: 2px;
+  }
+}
+@keyframes roll {
+  from {
+    opacity: 0.3;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.still) .window .scroll,
+  html:not(.still) .dialog {
+    animation: arrive 0.18s ease-out;
+  }
+  html:not(.still) .garrison rect {
+    animation: blink 1.6s ease-in-out infinite alternate;
+  }
+  html:not(.still) .turnInfo {
+    animation: roll 0.32s ease-out;
+  }
+  html:not(.still) progress::-webkit-progress-value {
+    transition: width 0.4s;
+  }
+}
+html.still .notice {
+  animation-timing-function: steps(1);
+  animation-name: hideNotice;
+}
+@keyframes hideNotice {
+  to {
+    visibility: hidden;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .notice {
+    animation: hideNotice 5s steps(1) forwards;
+  }
+}
+@media (max-width: 980px) {
+  .locator select {
+    width: 110px;
+  }
+  .modes {
+    grid-template-columns: 1fr 1fr 34px 34px;
+  }
+}
+@media (max-width: 740px) {
+  .dialog .content {
+    display: block;
+  }
+  .dialog .content .eventImage {
+    min-height: 135px;
+  }
+  .dialog .content > * {
+    margin-bottom: 6px;
+  }
+  .modes {
+    top: 12px;
+    bottom: auto;
+  }
+  .window:not(.mini) {
+    z-index: 1;
+  }
+  .notice {
+    max-width: 48vw;
+    right: 60px;
+    bottom: 144px;
+  }
+}
+@media (orientation: portrait) and (min-width: 740px) {
+  :root {
+    --width: 294px;
+    --gap: 10px;
+  }
+  .window {
+    max-height: calc(100% - 130px);
+  }
+  .dialog .content {
+    grid-template-columns: 36% 1fr;
+  }
+  .brand {
+    font-size: 17px;
+  }
+  .notice {
+    max-width: 42vw;
   }
 }

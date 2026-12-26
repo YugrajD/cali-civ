@@ -1,3 +1,10 @@
+export const facilities = [
+  "Market gardens",
+  "Reclamation plant",
+  "Microgrid",
+  "Tool works",
+  "Research college",
+];
 export const factions = [
   {
     name: "Pacific Republic",
@@ -246,7 +253,12 @@ export function region(id: string) {
   if (i < 0) throw Error(id);
   return i;
 }
-export const buildings = ["Regional industry", "Civic hall", "Garrison"];
+export const buildings = [
+  "Regional industry",
+  "Civic hall",
+  "Garrison",
+  ...facilities,
+];
 export const traits = [
   "Diligent",
   "Steadfast",

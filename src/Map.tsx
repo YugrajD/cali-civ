@@ -1,10 +1,15 @@
 import * as d3 from "d3";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useMemo } from "react";
 import { Plus, Minus, Maximize, Map as MapIcon, Mountain } from "lucide-react";
 import atlas from "./atlas.json";
 import { factions as F } from "./data";
 import type { Game } from "./engine";
-import { star } from "./art";
+import { Moon, Sun, SlidersHorizontal } from "lucide-react";
+import { MovingMap, visiblePlaces, detail } from "./Motion";
+import { places, placeById, seasonOf, capitalCities } from "./world";
+import { present, usePresentation } from "./presentation";
+import { open, visit, useGame } from "./store";
+const sortedPlaces = [...places].sort((a, b) => a.name.localeCompare(b.name));
 
 const xy = (x: number, y: number) => [(x + 118) * 80, (38 - y) * 100];
 const project = d3.geoTransform({
@@ -23,35 +28,23 @@ const edges = atlas.edges.map(({ a, b, shape }) => ({
   b,
   d: path(shape as GeoJSON.Geometry),
 }));
+const centers = atlas.provinces.map(({ id, shape }) => ({
+  id,
+  point: path.centroid(shape as GeoJSON.Geometry),
+}));
 const background = atlas.states
   .map((s) => path(s as GeoJSON.Geometry))
   .join("");
 const labels: [number, number, number][] = [
-  [-122.9, 36.86, 21],
-  [-120.8, 37.92, 48],
-  [-119.4, 34.76, 9],
+  [-123.15, 36.84, 21],
+  [-120.36, 37.83, 48],
+  [-119.12, 34.94, 9],
   [-115.9, 33.46, -7],
   [-122, 41.3, -6],
   [-116.23, 40.35, 0],
   [-116.5, 37.39, -10],
   [-121.35, 43.0, 0],
   [-113.85, 34.68, -15],
-];
-const towns: [string, number, number][] = [
-  ["Sacramento", -121.49, 38.58],
-  ["Eureka", -124.16, 40.8],
-  ["Bakersfield", -119.02, 35.37],
-  ["Elko", -115.76, 40.83],
-  ["Yuma", -114.62, 32.69],
-  ["Monterey", -121.89, 36.6],
-  ["Santa Barbara", -119.7, 34.42],
-  ["Carson City", -119.77, 39.16],
-  ["San Jose", -121.89, 37.34],
-  ["Chico", -121.84, 39.73],
-  ["Kingman", -114.05, 35.19],
-  ["Ely", -114.89, 39.25],
-  ["Stockton", -121.29, 37.96],
-  ["Santa Rosa", -122.71, 38.44],
 ];
 const loc = (x: number, y: number) => "translate(" + xy(x, y) + ")";
 
@@ -65,11 +58,16 @@ export function Atlas({
   game: Game;
   select: (id: string) => void;
   id: string;
-  focus: { id: string } | null;
+  focus: { id: string; town?: string } | null;
   choice: number;
 }) {
+  const night = usePresentation((s) => s.night);
+  const motion = usePresentation((s) => s.motion);
+  const selected = useGame((s) => (s.panel === "Settlement" ? s.town : ""));
+  const duration =
+    motion && !matchMedia("(prefers-reduced-motion: reduce)").matches ? 340 : 0;
   const [zoom] = useState(() =>
-    d3.zoom<SVGSVGElement, unknown>().scaleExtent([0.85, 11]).clickDistance(6),
+    d3.zoom<SVGSVGElement, unknown>().scaleExtent([0.85, 18]).clickDistance(6),
   );
   const ref = useRef<SVGSVGElement>(null);
   const [size, resize] = useState([innerWidth, innerHeight - 78]);
@@ -83,6 +81,28 @@ export function Atlas({
   const cx = (w + inset) * 0.5 + scale * 12,
     cy = h * 0.485;
   const k = camera.k * scale;
+  const v = {
+    x: camera.applyX(cx),
+    y: camera.applyY(cy),
+    w,
+    h,
+    k,
+    zoom: camera.k,
+    selected: setup && choice >= 0 ? capitalCities[choice].id : selected,
+  };
+  const markers = useMemo(
+    () => visiblePlaces(v),
+    [camera, w, h, selected, choice, setup],
+  );
+  const options = useMemo(
+    () =>
+      sortedPlaces.map((p) => (
+        <option key={p.id} value={p.id}>
+          {p.name} · {game.land[p.county].name}
+        </option>
+      )),
+    [game.land],
+  );
   const font = Math.min(1.14, Math.max(0.82, k * 1.67)) / k;
   const root = () => d3.select(ref.current!);
   useEffect(() => {
@@ -102,17 +122,22 @@ export function Atlas({
   useEffect(() => {
     if (focus) {
       const capital = F.find((f) => f.cap === focus.id);
-      const [x, y] = capital
-        ? xy(capital.pos[0], capital.pos[1])
-        : path.centroid(
-            atlas.provinces.find((p) => p.id === focus.id)!
-              .shape as GeoJSON.Geometry,
-          );
-      const factor = Math.max(1.45, 0.97 / scale);
+      const town = focus.town && placeById[focus.town];
+      const [x, y] = town
+        ? xy(town.lon, town.lat)
+        : capital
+          ? xy(capital.pos[0], capital.pos[1])
+          : path.centroid(
+              atlas.provinces.find((p) => p.id === focus.id)!
+                .shape as GeoJSON.Geometry,
+            );
+      const factor = town
+        ? Math.min(16, Math.max(7, 5 / scale))
+        : Math.max(1.45, 0.97 / scale);
       root()
         .interrupt()
         .transition()
-        .duration(350)
+        .duration(duration)
         .call(
           zoom.transform,
           d3.zoomIdentity
@@ -121,7 +146,7 @@ export function Atlas({
             .translate(-cx - x * scale, -cy - y * scale),
         );
     } else root().call(zoom.transform, d3.zoomIdentity);
-  }, [focus]);
+  }, [focus, w, h]);
   useEffect(() => {
     zoom.translateExtent([
       [Math.min(0, cx - scale * 2300), 0],
@@ -129,7 +154,7 @@ export function Atlas({
     ]);
   }, [w, h]);
   function zoomBy(n: number) {
-    root().transition().duration(220).call(zoom.scaleBy, n, [cx, cy]);
+    root().transition().duration(duration).call(zoom.scaleBy, n, [cx, cy]);
   }
   function pointer(e: React.PointerEvent) {
     const [x, y] = camera.invert(d3.pointer(e, ref.current));
@@ -139,11 +164,15 @@ export function Atlas({
       (118 - (x - cx) / scale / 80).toFixed(2) +
       "° W";
   }
-  const ownerPaths = F.map((_, i) =>
-    shapes
-      .filter((t) => game.land[t.id].owner === i)
-      .map((t) => t.d)
-      .join(""),
+  const ownerPaths = useMemo(
+    () =>
+      F.map((_, i) =>
+        shapes
+          .filter((t) => game.land[t.id].owner === i)
+          .map((t) => t.d)
+          .join(""),
+      ),
+    [game],
   );
   return (
     <>
@@ -300,7 +329,7 @@ export function Atlas({
               />
             )}
             {!terrain &&
-              camera.k < 1.44 &&
+              camera.k < 1.55 &&
               labels.map(([x, y, r], i) => {
                 const [one, two] = F[i].name.split(" ");
                 return (
@@ -318,68 +347,97 @@ export function Atlas({
                   </text>
                 );
               })}
-            {towns
-              .slice(0, camera.k >= 1.44 ? towns.length : 4)
-              .map(([name, x, y]) => (
-                <g key={name} transform={loc(x, y) + " scale(" + font + ")"}>
-                  <circle
-                    r="3.6"
-                    fill="#fff7d9"
-                    stroke="#181715"
-                    strokeWidth="1.8"
-                  />
-                  <text
-                    className="town"
-                    x={x < -120 ? -7 : 7}
-                    textAnchor={x < -120 ? "end" : "start"}
-                    y="4"
-                  >
-                    {name}
-                  </text>
-                </g>
-              ))}
-            {F.map(({ pos: [x, y], city }, i) => {
-              const left =
-                [0, 2, 3, 4, 7].includes(i) ||
-                (i === 8 && w - inset < scale * 1430);
-              return (
-                <g key={city} transform={loc(x, y) + " scale(" + font + ")"}>
-                  {setup && choice === i && (
-                    <circle
-                      r="14"
-                      fill="#ffe88638"
-                      stroke="#ffeb96"
-                      strokeWidth="1.6"
-                    />
-                  )}
-                  <circle
+            {!setup &&
+              centers.map(({ id, point }) => {
+                const owner = game.land[id].owner,
+                  s = game.states[owner],
+                  count = s.army.filter((u) => u.at === id).length;
+                if (
+                  !count ||
+                  (camera.k < 1.4 && owner !== game.player && game.player >= 0)
+                )
+                  return null;
+                const capital = F[owner].cap === id;
+                const target = capital
+                  ? xy(capitalCities[owner].lon, capitalCities[owner].lat)
+                  : point;
+                return (
+                  <g
+                    key={id}
+                    className="garrison"
+                    transform={
+                      "translate(" +
+                      target +
+                      ") scale(" +
+                      font +
+                      ") translate(0," +
+                      (capital ? Math.max(22, Math.min(42, camera.k * 4)) : 0) +
+                      ")"
+                    }
                     pointerEvents="all"
                     cursor="pointer"
-                    r="12"
-                    fill="transparent"
-                    onClick={() => select(F[i].cap)}
-                  />
-                  <polygon
-                    points={star}
-                    stroke="#25190a"
-                    strokeWidth="1.65"
-                    fill="#ffda42"
-                    strokeLinejoin="round"
-                  />
-                  <text
-                    className="town cap"
-                    x={left ? -12 : 12}
-                    y="5"
-                    textAnchor={left ? "end" : "start"}
+                    onClick={() => select(id)}
                   >
-                    {city}
-                  </text>
-                </g>
-              );
-            })}
+                    <rect
+                      x="-12"
+                      y="-8"
+                      width="24"
+                      height="16"
+                      stroke="#101b29"
+                      fill={F[owner].color}
+                    />
+                    <path
+                      d="M-10 -5L0 5M-10 5L0 -5"
+                      stroke="#151d29"
+                      strokeWidth="2"
+                    />
+                    <text
+                      fill="#0b1522"
+                      x="2"
+                      y="4"
+                      fontSize="11"
+                      fontWeight="bold"
+                    >
+                      {count}
+                    </text>
+                  </g>
+                );
+              })}
           </g>
         </g>
+        {markers.map(({ p, x, y, size, label, left }) => {
+          const activate = () => (setup ? select(p.county) : visit(p));
+          const width = label ? p.name.length * 7.8 : 0;
+          return (
+            <g
+              key={p.id}
+              role="button"
+              aria-label={"Inspect " + p.name + " settlement"}
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") activate();
+              }}
+              cursor="pointer"
+              transform={"translate(" + x + "," + y + ")"}
+              onClick={(e) => {
+                if (!e.defaultPrevented) activate();
+              }}
+            >
+              <title>
+                {p.name} · {game.land[p.county].name}
+              </title>
+              <rect
+                fill="transparent"
+                x={-Math.max(10, size * 0.45) - (left ? width : 0)}
+                y={-Math.max(10, size * 0.5)}
+                width={Math.max(20, size * 0.9) + width}
+                height={Math.max(20, size * 0.65)}
+              />
+            </g>
+          );
+        })}
       </svg>
+      <MovingMap g={game} v={v} markers={markers} />
       <div className="modes metal">
         <button
           className={!terrain ? "active" : ""}
@@ -390,6 +448,39 @@ export function Atlas({
         <button className={terrain ? "active" : ""} onClick={() => mode(true)}>
           <Mountain /> Terrain
         </button>
+        <button
+          className="compact"
+          title={night ? "Day view" : "Night view"}
+          aria-label={night ? "Day view" : "Night view"}
+          onClick={() => present({ night: !night })}
+        >
+          {night ? <Sun /> : <Moon />}
+        </button>
+        <button
+          className="compact"
+          title="Display & sound"
+          aria-label="Display & sound"
+          onClick={() => open("Display & sound")}
+        >
+          <SlidersHorizontal />
+        </button>
+        {!setup && (
+          <div className="locator">
+            <span>
+              {detail(camera.k)} · {seasonOf(game.turn)}
+            </span>
+            <select
+              aria-label="Locate settlement"
+              value={selected}
+              onChange={(e) => visit(placeById[e.target.value])}
+            >
+              <option disabled value="">
+                Find city…
+              </option>
+              {options}
+            </select>
+          </div>
+        )}
       </div>
       <div className="zoom metal">
         <button title="Zoom in" onClick={() => zoomBy(1.45)}>
@@ -401,7 +492,10 @@ export function Atlas({
         <button
           title="Reset map"
           onClick={() =>
-            root().transition().call(zoom.transform, d3.zoomIdentity)
+            root()
+              .transition()
+              .duration(duration)
+              .call(zoom.transform, d3.zoomIdentity)
           }
         >
           <Maximize />
@@ -409,9 +503,12 @@ export function Atlas({
       </div>
       <div
         className="scale"
-        style={{ width: (100 / 111) * 100 * k * (k > 1.2 ? 0.5 : 1) }}
+        style={{
+          width:
+            (100 / 111) * k * (k > 4 ? 10 : k > 2 ? 25 : k > 1.2 ? 50 : 100),
+        }}
       >
-        {k > 1.2 ? 50 : 100} km
+        {k > 4 ? 10 : k > 2 ? 25 : k > 1.2 ? 50 : 100} km
       </div>
       {hover && (
         <div className="hint">

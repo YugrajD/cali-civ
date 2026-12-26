@@ -155,7 +155,9 @@ export function PoliticsReport({ g, i }: { g: Game; i: number }) {
 export function FocusReport({ g, i }: { g: Game; i: number }) {
   const tree = focusTrees[i],
     s = g.states[i];
-  const [selected, select] = useState("start");
+  const [selected, select] = useState(
+    s.focus?.id ?? tree.find((n) => canFocus(g, i, n.id))?.id ?? "start",
+  );
   const f = tree.find((n) => n.id === selected)!;
   const active = tree.find((n) => n.id === s.focus?.id);
   const total = s.completed.length;
@@ -169,87 +171,121 @@ export function FocusReport({ g, i }: { g: Game; i: number }) {
           : "Locked";
   return (
     <>
-      <div className="paper focusSummary">
-        <FlagIcon size={18} />
-        <div>
-          <b>{active?.title ?? "National objectives"}</b>
-          <small>
-            {s.focus
-              ? date(s.focus.ends) + " completion"
-              : total + (total === 1 ? " focus completed" : " focuses completed")}
-          </small>
+      <div className="treeLayout">
+        <section>
+          <div className="paper focusSummary">
+            <FlagIcon size={18} />
+            <div>
+              <b>{active?.title ?? "National objectives"}</b>
+              <small>
+                {s.focus
+                  ? date(s.focus.ends) + " completion"
+                  : total +
+                    (total === 1 ? " focus completed" : " focuses completed")}
+              </small>
+            </div>
+          </div>
+          <div className="paper focusDetail" aria-live="polite">
+            <b>{f.title}</b>
+            <p>{f.detail}</p>
+            {f.id === "pact" && (
+              <p>
+                Adopt a commercial federation. +2 monthly export production.
+              </p>
+            )}
+            {f.id === "local" && (
+              <p>
+                Establish a council of communes. +2 monthly production of the
+                national shortage resource.
+              </p>
+            )}
+            {f.id === "signature" && <p>+2 monthly export production.</p>}
+            {f.id === "labs" && <p>+2 technology monthly.</p>}
+            {active && s.focus && (
+              <progress
+                max={active.months}
+                value={active.months - s.focus.ends + g.turn}
+              />
+            )}
+
+            <small>{describeEffect(f.effect)}</small>
+            {!!f.requires.length && (
+              <small>
+                Requires{" "}
+                {f.requires
+                  .map((id) => tree.find((n) => n.id === id)!.title)
+                  .join(" and ")}
+              </small>
+            )}
+            {f.excludes && (
+              <small>
+                Exclusive with {tree.find((n) => n.id === f.excludes)!.title}
+              </small>
+            )}
+            <button
+              className="line"
+              disabled={g.player !== i || !canFocus(g, i, f.id)}
+              onClick={() => change((game) => startFocus(game, i, f.id))}
+            >
+              Begin focus
+              <ChevronRight />
+            </button>
+          </div>
+        </section>
+        <div className="paper focusMap" aria-label="National focus tree">
+          <svg viewBox="0 0 300 444" preserveAspectRatio="none" aria-hidden>
+            {tree.flatMap((n) =>
+              n.requires.map((id) => {
+                const prior = tree.find((a) => a.id === id)!;
+                const x = prior.column * 100 + 50,
+                  y = prior.row * 74 + 65,
+                  tx = n.column * 100 + 50,
+                  ty = n.row * 74 + 7;
+                return (
+                  <path
+                    key={id + n.id}
+                    d={
+                      n.row - prior.row > 1
+                        ? `M${x} ${y} v6 H${x + 47} V${ty - 5} H${tx} V${ty}`
+                        : `M${x} ${y} V${ty - 7} H${tx} V${ty}`
+                    }
+                    className={s.completed.includes(id) ? "fulfilled" : ""}
+                  />
+                );
+              }),
+            )}
+          </svg>
+          {tree.map((n) => (
+            <button
+              key={n.id}
+              onClick={() => select(n.id)}
+              aria-pressed={n.id === selected}
+              className={
+                "focusNode " +
+                (s.completed.includes(n.id)
+                  ? "complete"
+                  : s.focus?.id === n.id
+                    ? "running"
+                    : "")
+              }
+              style={{ gridColumn: n.column + 1, gridRow: n.row + 1 }}
+            >
+              <strong>
+                {s.completed.includes(n.id)
+                  ? "✓ "
+                  : n.excludes
+                    ? "⚖ "
+                    : n.id === "labs"
+                      ? "⚙ "
+                      : ""}
+                {n.title}
+              </strong>
+              <small>
+                {status(n.id)} · {n.months} mo
+              </small>
+            </button>
+          ))}
         </div>
-      </div>
-      <div className="paper focusDetail" aria-live="polite">
-        <b>{f.title}</b>
-        <p>{f.detail}</p>
-        <small>{describeEffect(f.effect)}</small>
-        {!!f.requires.length && (
-          <small>
-            Requires{" "}
-            {f.requires
-              .map((id) => tree.find((n) => n.id === id)!.title)
-              .join(" and ")}
-          </small>
-        )}
-        {f.excludes && (
-          <small>
-            Exclusive with {tree.find((n) => n.id === f.excludes)!.title}
-          </small>
-        )}
-        <button
-          className="line"
-          disabled={g.player !== i || !canFocus(g, i, f.id)}
-          onClick={() => change((game) => startFocus(game, i, f.id))}
-        >
-          Begin focus
-          <ChevronRight />
-        </button>
-      </div>
-      <div className="paper focusMap" aria-label="National focus tree">
-        <svg viewBox="0 0 300 370" preserveAspectRatio="none" aria-hidden>
-          {tree.flatMap((n) =>
-            n.requires.map((id) => {
-              const prior = tree.find((a) => a.id === id)!;
-              const x = prior.column * 100 + 50,
-                y = prior.row * 74 + 65,
-                tx = n.column * 100 + 50,
-                ty = n.row * 74 + 7;
-              return (
-                <path
-                  key={id + n.id}
-                  d={
-                    n.row - prior.row > 1
-                      ? `M${x} ${y} v6 H${x + 47} V${ty - 5} H${tx} V${ty}`
-                      : `M${x} ${y} V${ty - 7} H${tx} V${ty}`
-                  }
-                  className={s.completed.includes(id) ? "fulfilled" : ""}
-                />
-              );
-            }),
-          )}
-        </svg>
-        {tree.map((n) => (
-          <button
-            key={n.id}
-            onClick={() => select(n.id)}
-            aria-pressed={n.id === selected}
-            className={
-              "focusNode " +
-              (s.completed.includes(n.id)
-                ? "complete"
-                : s.focus?.id === n.id
-                  ? "running"
-                  : "")
-            }
-            style={{ gridColumn: n.column + 1, gridRow: n.row + 1 }}
-          >
-            <strong>{n.title}</strong>
-            <small>
-              {status(n.id)} · {n.months} mo
-            </small>
-          </button>
-        ))}
       </div>
     </>
   );

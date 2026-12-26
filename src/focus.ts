@@ -18,6 +18,28 @@ type Focus = {
   row: number;
   effect: PolicyEffect;
 };
+const localCulture = [
+  "Bay Area Public Media",
+  "Harvest Festival Circuit",
+  "Cinema Without Borders",
+  "Harbor Exchange Year",
+  "Redwood Oral Histories",
+  "Highland Winter Games",
+  "The Neon Archive",
+  "Rogue Valley Folklife",
+  "Desert Arts Biennial",
+];
+const localScience = [
+  "Open Semiconductor Standard",
+  "Salt-Tolerant Orchards",
+  "Clean Foundry Network",
+  "Tidal Energy Pilot",
+  "Forest Canopy Survey",
+  "Geothermal Commons",
+  "Thermal Storage Towers",
+  "Rogue River Field Station",
+  "Closed-Loop Water Lab",
+];
 const localPrograms = [
   [
     "Silicon Renaissance",
@@ -194,11 +216,33 @@ export const focusTrees: Focus[][] = localPrograms.map(
       title: network,
       detail:
         "Connect the capital’s recovery to research and public services across the region.",
-      months: 5,
+      months: 7,
       requires: ["labs", "services"],
       column: 2,
       row: 4,
       effect: { income: 16, order: 8, capitalOutput: 4 },
+    },
+    {
+      id: "culture",
+      title: localCulture[i],
+      detail:
+        "Establish a permanent cultural exchange. Neighboring councils will also recognize your credentials (+8 reputation).",
+      months: 6,
+      requires: ["signature"],
+      column: 0,
+      row: 4,
+      effect: { approval: 8, relations: 6 },
+    },
+    {
+      id: "science",
+      title: localScience[i],
+      detail:
+        "Turn regional research into a public utility. Meet two additional units of local resource demand each month.",
+      months: 6,
+      requires: ["network"],
+      column: 1,
+      row: 5,
+      effect: { stability: 7, capitalOutput: 5 },
     },
   ],
 );
