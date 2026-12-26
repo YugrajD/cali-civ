@@ -64,15 +64,20 @@ import {
   change,
   save,
   read,
+  hasLegacySave,
   load,
   next,
   type Panel,
 } from "./store";
+import { Portrait, LeaderFile, PoliticsReport, FocusReport } from "./Command";
+import { ageAt, defaultSeed } from "./calendar";
+import { describeEffect } from "./focus";
 import "./west.css";
 
 const nav = [
   ["Government", Landmark],
   ["Economy", Coins],
+  ["National Focus", BannerIcon],
   ["Military", Shield],
   ["Personnel", Users],
   ["Diplomacy", Handshake],
@@ -90,7 +95,7 @@ const icons = {
 };
 const signed = (n: number) => (n > 0 ? "+" : "") + n;
 function Setup() {
-  const { choice, seed } = useGame();
+  const { choice, seed, g } = useGame();
   return (
     <>
       <Banner />
@@ -103,13 +108,16 @@ function Setup() {
               aria-label="Seed"
               inputMode="numeric"
               value={seed}
-              placeholder="1999"
+              placeholder={String(defaultSeed)}
               maxLength={6}
               onChange={(e) =>
                 set({ seed: e.target.value.replace(/[^0-9]/g, "") })
               }
             />
           </label>
+        </div>
+        <div className="scenarioDate">
+          The Fracture of 2026 <span>{date(0)}</span>
         </div>
         <div className="inset list">
           {F.map((f, i) => (
@@ -120,8 +128,14 @@ function Setup() {
               onDoubleClick={() => open("Government", i)}
             >
               <Flag i={i} />
-              <b>{f.name}</b>
-              <small>{f.city}</small>
+              <span className="factionName">
+                <b>{f.name}</b>
+                <small>{g.states[i].politics.leader.name}</small>
+              </span>
+              <Portrait
+                src={g.states[i].politics.leader.portrait}
+                className="pickerPortrait"
+              />
             </button>
           ))}
         </div>
@@ -293,10 +307,14 @@ function County() {
   );
 }
 function Dossiers({ g, i }: { g: Game; i: number }) {
-  const [who, pick] = useState(0);
+  const [who, pick] = useState("");
   const s = g.states[i],
-    c = s.people[who] ?? s.people[0],
-    bonus = power(c);
+    people = [...s.people, ...s.retired];
+  const leaders = [s.politics.leader, ...s.politics.former];
+  const leader = leaders.find((candidate) => candidate.id === who);
+  const c = people.find((candidate) => candidate.id === who) ?? people[0];
+  const retired = s.retired.includes(c);
+  const bonus = power(c);
   const effect: Record<string, string> = {
     Engineer: "Construction −$" + bonus * 5,
     Administrator: "Order +" + bonus + " / mo",
@@ -309,51 +327,86 @@ function Dossiers({ g, i }: { g: Game; i: number }) {
       <select
         className="wide"
         aria-label="Character"
-        value={who}
-        onChange={(e) => pick(+e.target.value)}
+        value={leader?.id ?? c.id}
+        onChange={(e) => pick(e.target.value)}
       >
-        {s.people.map((p, k) => (
-          <option key={k} value={k}>
-            {p.name} · {p.job}
-          </option>
-        ))}
+        <optgroup label="Executive records">
+          {leaders.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name} ·{" "}
+              {p === s.politics.leader ? "In office" : "Former leader"}
+            </option>
+          ))}
+        </optgroup>
+        <optgroup label="Specialist roster">
+          {people.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name} · {s.retired.includes(p) ? "Retired" : p.job}
+            </option>
+          ))}
+        </optgroup>
       </select>
-      <div className="paper dossier">
-        <small>
-          WESTNET / PERSONNEL FILE #{String(who + 1).padStart(3, "0")}
-        </small>
-        <h2>{c.name}</h2>
-        <Row label={c.job}>Age {c.age}</Row>
-        <Row label="Birthplace">{c.home}</Row>
-        <Row label="Experience">{c.xp} XP</Row>
-        <p>{c.traits.join(" • ")}</p>
-        Base output +
-        {bonus * (["Merchant", "Scientist"].includes(c.job) ? 4 : 3)}
-        <br />
-        {effect[c.job]}
-      </div>
-      <h3>Assignment</h3>
-      <select
-        className="wide"
-        aria-label="Assigned province"
-        disabled={g.player !== i}
-        value={c.at}
-        onChange={(e) => change(() => assign(g, i, c, g.land[e.target.value]))}
-      >
-        {held(g, i).map((p) => (
-          <option
-            value={p.id}
-            disabled={p.id !== c.at && local(g, p).length >= 3}
-            key={p.id}
-          >
-            {p.name} ({local(g, p).length}/3)
-          </option>
-        ))}
-      </select>
-      <button className="line" onClick={() => inspect(c.at)}>
-        Inspect {g.land[c.at].name}
-        <ChevronRight />
-      </button>
+      {leader ? (
+        <LeaderFile c={leader} g={g} i={i} />
+      ) : (
+        <>
+          <div className="paper dossier">
+            <div className="personHeader">
+              <Portrait src={c.portrait} name={c.name} />
+              <div>
+                <small>
+                  {retired ? "RETIRED" : c.kind.toUpperCase()} · {c.id}
+                </small>
+                <h2>{c.name}</h2>
+                <Row label={c.job}>Age {ageAt(c.born, g.turn)}</Row>
+                <small>Born {c.born}</small>
+              </div>
+            </div>
+            <p>{c.bio}</p>
+            <Row label="Birthplace">{c.home}</Row>
+            <Row label="Experience">{c.xp} XP</Row>
+            <p>{c.traits.join(" • ")}</p>
+            Base output +
+            {bonus * (["Merchant", "Scientist"].includes(c.job) ? 4 : 3)}
+            <br />
+            {effect[c.job]}
+            <h3>Career record</h3>
+            {c.history.map((h, k) => (
+              <small key={k}>
+                {date(h.turn)} · {h.text}
+              </small>
+            ))}
+          </div>
+          {!retired && (
+            <>
+              <h3>Assignment</h3>
+              <select
+                className="wide"
+                aria-label="Assigned province"
+                disabled={g.player !== i}
+                value={c.at}
+                onChange={(e) =>
+                  change(() => assign(g, i, c, g.land[e.target.value]))
+                }
+              >
+                {held(g, i).map((p) => (
+                  <option
+                    value={p.id}
+                    disabled={p.id !== c.at && local(g, p).length >= 3}
+                    key={p.id}
+                  >
+                    {p.name} ({local(g, p).length}/3)
+                  </option>
+                ))}
+              </select>
+              <button className="line" onClick={() => inspect(c.at)}>
+                Inspect {g.land[c.at].name}
+                <ChevronRight />
+              </button>
+            </>
+          )}
+        </>
+      )}
     </>
   );
 }
@@ -391,18 +444,30 @@ function Reports() {
       {panel === "Government" && (
         <>
           <div className="paper">
-            <Row label="Leader">{f.leader}</Row>
             <Row label="Capital">{f.city}</Row>
             <Row label="Treasury">
               ${s.cash} ({signed(account.net)}/mo)
             </Row>
             <Row label="Provinces">{ps.length}</Row>
             <Row label="Campaign seed">
-              {g.player === -2 ? Number(seed || 1999) : g.seed}
+              {g.player === -2 ? Number(seed || defaultSeed) : g.seed}
             </Row>
             <p>{f.focus}</p>
           </div>
-          <h3>Policy profile</h3>
+          <div className="below">
+            {g.player === -2 ? (
+              <button onClick={() => start(i)}>Play as {f.city}</button>
+            ) : (
+              <button onClick={() => inspect(f.cap)}>
+                {i === g.player ? "Manage" : "Inspect"} {f.city}
+              </button>
+            )}
+            <button onClick={() => open("National Focus", i)}>
+              Focus tree
+            </button>
+          </div>
+          <PoliticsReport g={g} i={i} />
+          <h3>AI policy profile · fictional</h3>
           {Object.entries({
             Investment: f.economy,
             Cooperation: f.cooperation,
@@ -413,22 +478,8 @@ function Reports() {
               <meter min="0" max="10" value={b} /> {b}
             </Row>
           ))}
-          {g.player === -2 ? (
-            <button className="primary wide" onClick={() => start(i)}>
-              Play as {f.name}
-              <ChevronsRight />
-            </button>
-          ) : (
+          {g.player !== -2 && (
             <>
-              <button
-                className="primary wide"
-                onClick={() => {
-                  inspect(f.cap);
-                }}
-              >
-                {i === g.player ? "Manage" : "Inspect"} {f.city}
-                <ChevronRight />
-              </button>
               <h3>Provinces</h3>
               {ps.map((p) => (
                 <button
@@ -450,6 +501,7 @@ function Reports() {
             <Row label="Treasury">${s.cash}</Row>
             <Row label="Provincial taxes">{signed(account.tax)}</Row>
             <Row label="Trade">{signed(account.trade)}</Row>
+            <Row label="Permanent policy income">{signed(account.policy)}</Row>
             <Row label="Event effects">{signed(account.extra)}</Row>
             <Row label="Upkeep">−{account.upkeep}</Row>
             <hr />
@@ -488,6 +540,7 @@ function Reports() {
           ))}
         </>
       )}
+      {panel === "National Focus" && <FocusReport key={i} g={g} i={i} />}
       {panel === "Personnel" && <Dossiers key={i} g={g} i={i} />}
       {panel === "Diplomacy" && (
         <>
@@ -501,10 +554,15 @@ function Reports() {
             return j === i ? null : (
               <div className="partner" key={j}>
                 <button onClick={() => open("Government", j)}>
-                  <Flag i={j} />
+                  <Portrait
+                    src={g.states[j].politics.leader.portrait}
+                    className="diplomaticPortrait"
+                  />
                   <span>
                     {other.name}
-                    <small>Relations {s.relations[j]}</small>
+                    <small>
+                      {g.states[j].politics.leader.name} · {s.relations[j]}/100
+                    </small>
                   </span>
                 </button>
                 <button
@@ -539,11 +597,14 @@ function History() {
         {g.log
           .filter((l) => !mine || l.ids.includes(g.player))
           .map((l, n) => (
-            <p key={n}>
-              <b>{date(l.turn)}</b>
-              <br />
-              {l.message}
-            </p>
+            <div className="logEntry" key={n}>
+              {l.portrait && <Portrait src={l.portrait} />}
+              <p>
+                <b>{date(l.turn)}</b>
+                <br />
+                {l.message}
+              </p>
+            </div>
           ))}
       </div>
     </>
@@ -595,6 +656,12 @@ function Contents() {
               "No saved campaign on this browser."
             )}
           </div>
+          {hasLegacySave() && (
+            <p>
+              The v0.1 save is preserved in its original slot. The Fracture of
+              2026 requires a new campaign.
+            </p>
+          )}
           {panel === "Load Game" ? (
             <>
               <p>{g.player !== -2 && "Restoring replaces current progress."}</p>
@@ -621,9 +688,9 @@ function Contents() {
         <div className="paper">
           <h2>Field Manual</h2>
           <p>
-            January 2000. The federal government has dissolved. Guide one of
-            nine successor states or observe their rise in this fictional
-            sandbox.
+            December 25, 2026. Federal authority has fractured in this scenario.
+            Guide one of nine successor states or observe their rise in this
+            fictional sandbox.
           </p>
           <h3>Command</h3>
           <p>
@@ -692,7 +759,8 @@ function Window() {
 }
 function Bulletin() {
   const { g } = useGame(),
-    e = events[g.pending!];
+    e = events[g.pending!],
+    political = g.states[g.player].politics;
   return (
     <div className="shade">
       <section className="metal dialog" role="dialog" aria-modal="true">
@@ -702,8 +770,26 @@ function Bulletin() {
         <div className="content">
           <h3>{date(g.turn)} / Executive decision</h3>
           <div className="paper">
-            <h2>{e.title}</h2>
+            <div className="personHeader">
+              <Portrait
+                src={political.leader.portrait}
+                name={political.leader.name}
+              />
+              <div>
+                <small>ALTERNATE TIMELINE · {political.leader.name}</small>
+                <h2>{e.title}</h2>
+              </div>
+            </div>
             <p>{e.body}</p>
+            {e.title === "The First Mandate" && (
+              <p>
+                <b>Election results</b>
+                <br />
+                {political.parties
+                  .map((name, i) => name + " " + political.seats[i])
+                  .join(" · ")}
+              </p>
+            )}
           </div>
           {e.options.map((o, k) => (
             <button
@@ -718,6 +804,12 @@ function Bulletin() {
                   {Boolean(o.income) &&
                     " · " + signed(o.income) + "/mo for 12 mo"}
                   {o.next && " · Follow-up"}
+                  {o.policy && (
+                    <small>
+                      Policy effects · {describeEffect(o.policy)}
+                    </small>
+                  )}
+                  {o.newParty && <small>Forms the {o.newParty} caucus</small>}
                 </small>
               </span>
               <ChevronRight />
@@ -854,7 +946,7 @@ function App() {
       <footer>
         <span>
           <Monitor />
-          WESTNET v0.1
+          WESTNET v0.2
         </span>
         <span className="status">
           {setup ? (

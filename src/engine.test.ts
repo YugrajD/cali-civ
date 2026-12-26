@@ -9,6 +9,8 @@ import {
   respond,
   negotiate,
   contest,
+  canFocus,
+  startFocus,
 } from "./engine";
 import { factions } from "./data";
 import { events } from "./events";
@@ -125,4 +127,47 @@ it("retains regional identity and improvements after a border contest", () => {
   expect(g.land[displaced.at].owner).toBe(1);
   hire(g, 0, p, "Machinist");
   expect(g.states[0].people[1].at).toBe(p.id);
+});
+
+it("completes focus prerequisites and enforces exclusive branches", () => {
+  const g = create(0),
+    s = g.states[0];
+  expect(canFocus(g, 0, "industry")).toBe(false);
+  startFocus(g, 0, "start");
+  const tick = (n: number) => {
+    for (let k = 0; k < n; k++) {
+      respond(g, 1);
+      advance(g, () => {});
+    }
+  };
+  tick(2);
+  expect(s.completed).toEqual(["start"]);
+  const output = g.land["06075"].output;
+  startFocus(g, 0, "industry");
+  tick(3);
+  expect(g.land["06075"].output).toBe(output + 5);
+  startFocus(g, 0, "pact");
+  tick(4);
+  expect(s.completed).toContain("pact");
+  expect(canFocus(g, 0, "local")).toBe(false);
+  expect(ledger(g, 0).policy).toBe(12);
+});
+
+it("elects successors, archives outgoing leaders and replaces retired staff", () => {
+  const g = create(-1),
+    s = g.states[0],
+    old = s.politics.leader,
+    staff = s.people[0];
+  staff.born = "1959-01-25";
+  for (let n = 0; n < 12; n++) advance(g);
+  expect(s.politics.leader.id).not.toBe(old.id);
+  expect(s.politics.former).toContain(old);
+  expect(s.politics.seats.reduce((a, b) => a + b)).toBe(100);
+  expect(s.politics.lastElection?.winner).toBe(s.politics.leader.id);
+  expect(s.retired).toContain(staff);
+  expect(s.people.some((p) => p.id !== staff.id && p.at === staff.at)).toBe(
+    true,
+  );
+  expect(g.states.every((a) => a.completed.length > 0)).toBe(true);
+  expect(JSON.parse(JSON.stringify(g))).toEqual(g);
 });

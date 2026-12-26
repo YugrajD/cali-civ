@@ -1,9 +1,13 @@
+import type { PolicyEffect } from "./focus";
+
 export interface Choice {
   label: string;
   cash: number;
   order: number;
   income: number;
   next?: string;
+  policy?: PolicyEffect;
+  newParty?: string;
 }
 export interface Story {
   title: string;
@@ -68,7 +72,7 @@ export const events: Story[] = [
   ),
   story(
     "The Silicon Miracle",
-    "A forgotten fabrication line hums to life beneath the bay. One terminal prints a question nobody typed.",
+    "A Bay Area university consortium restarts a pilot chip line. Researchers ask the cabinet how to share the breakthrough.",
     [0],
     option("Connect the terminal", -60, 1, 10, "The Silicon Oracle"),
     option("Sell chips", 85, -3, 2),
@@ -126,7 +130,7 @@ export const events: Story[] = [
   ),
   story(
     "The Silicon Oracle",
-    "An amber cursor blinks in a sealed room. The machine claims it can balance every ledger in the West.",
+    "The consortium presents a prototype that can simulate electricity demand. Public utilities and manufacturers are both asking for access.",
     [],
     option("Publish its methods", -30, 6, 7),
     option("Privatize access", 65, -6, 11),
@@ -145,8 +149,117 @@ export const events: Story[] = [
     "The Western Question",
     "Your delegates return with a draft compact. The fate of a common western currency rests on your vote.",
     [],
-    option("Ratify the compact", -65, 7, 15),
+    {
+      ...option("Ratify the compact", -65, 7, 15),
+      policy: { relations: 10, income: 3 },
+    },
     option("Keep local currency", 70, 3, 0),
     0,
+  ),
+
+  story(
+    "The First Mandate",
+    "The legislature has certified the vote. The new executive must decide how to turn the result into a working government.",
+    [],
+    {
+      ...option("Form a broad cabinet", -30, 3, 0),
+      policy: { stability: 8, relations: 5 },
+    },
+    {
+      ...option("Back the largest caucus", 0, 0, 0, "A New Opposition"),
+      policy: { approval: 4, stability: -5 },
+    },
+    0,
+  ),
+  story(
+    "A New Opposition",
+    "Regional caucuses demand committee seats and time on the legislative floor. A new party could emerge from their coalition.",
+    [],
+    { ...option("Share committee power", -25, 2, 0), policy: { stability: 6 } },
+    {
+      ...option("Recognize the Regional Forum", 20, -2, 0),
+      newParty: "Regional Forum",
+      policy: { income: 2, approval: -4 },
+    },
+    0,
+  ),
+  story(
+    "The Colorado Water Table",
+    "Reservoir monitors report another sharp decline. Municipal water authorities offer to share live flow data across the new borders.",
+    [1, 3, 6, 8],
+    {
+      ...option(
+        "Negotiate a shared baseline",
+        -35,
+        3,
+        0,
+        "The Reservoir Protocol",
+      ),
+      policy: { relations: 6 },
+    },
+    {
+      ...option("Fund local recycling", -70, 0, 0),
+      policy: { capitalOutput: 4, income: 2 },
+    },
+    4,
+    30,
+  ),
+  story(
+    "The Reservoir Protocol",
+    "A draft agreement would connect gauges, share drought thresholds and coordinate conservation rebates.",
+    [],
+    {
+      ...option("Ratify shared rules", -40, 3, 0),
+      policy: { relations: 12, stability: 5, income: 4 },
+    },
+    {
+      ...option("Keep a local standard", 0, 0, 0),
+      policy: { approval: 4, relations: -4 },
+    },
+    0,
+  ),
+  story(
+    "Mutual Recognition",
+    "Freight waits at the border while two governments dispute electronic manifests and professional credentials.",
+    [],
+    {
+      ...option("Adopt common permits", -35, 0, 0, "The Interstate Exchange"),
+      policy: { relations: 8 },
+    },
+    {
+      ...option("Build a domestic clearinghouse", -55, 1, 0),
+      policy: { capitalOutput: 3 },
+    },
+    3,
+    28,
+  ),
+  story(
+    "The Interstate Exchange",
+    "Port commissions and trade associations submit a proposal for an interstate settlement network.",
+    [],
+    {
+      ...option("Join the clearing network", -45, 0, 0),
+      policy: { income: 7, relations: 9 },
+    },
+    {
+      ...option("Negotiate bilateral terms", 0, 3, 0),
+      policy: { approval: 4, income: 2 },
+    },
+    0,
+  ),
+  story(
+    "The West on Air",
+    "Local broadcasters, independent filmmakers and public libraries form a network to exchange news and recover regional archives.",
+    [0, 2, 3, 4, 7],
+    {
+      ...option("Endow the archives", -50, 4, 0),
+      policy: { approval: 6, stability: 3 },
+    },
+    {
+      ...option("License a commercial network", 45, 0, 0),
+      policy: { income: 3 },
+    },
+    3,
+    24,
   ),
 ];

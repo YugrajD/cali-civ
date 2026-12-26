@@ -1,11 +1,20 @@
 import { create as store } from "zustand";
 import { create, advance, type Game } from "./engine";
 import { factions as F } from "./data";
-export const key = "westnet-campaign-01";
+import { defaultSeed } from "./calendar";
+export const key = "westnet-campaign-02";
+export function hasLegacySave() {
+  try {
+    return localStorage.getItem("westnet-campaign-01") !== null;
+  } catch {
+    return false;
+  }
+}
 export type Panel =
   | "Campaign Setup"
   | "Province"
   | "Government"
+  | "National Focus"
   | "Economy"
   | "Military"
   | "Personnel"
@@ -37,7 +46,7 @@ const initial = {
   message: "",
   focus: null,
   choice: 0,
-  seed: "1999",
+  seed: String(defaultSeed),
 };
 export const useGame = store<UI>(() => ({ ...initial, g: create(-2) }));
 export const set = useGame.setState;
@@ -71,7 +80,7 @@ export function start(choice: number) {
   set({
     ...initial,
     choice,
-    g: create(choice, Number(state().seed || 1999)),
+    g: create(choice, Number(state().seed || defaultSeed)),
     panel: choice < 0 ? "History" : "Government",
     view: Math.max(0, choice),
     message:
@@ -94,7 +103,7 @@ export function read(): Game | null {
   try {
     const g: Game = JSON.parse(localStorage.getItem(key) ?? "null");
     if (
-      g &&
+      g?.version === 2 &&
       g.states.length === 9 &&
       Number.isInteger(g.turn) &&
       g.land["06075"] &&
